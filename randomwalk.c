@@ -5,8 +5,10 @@
 
 #define WIDTH 900
 #define HEIGHT 600
-
+#define AGENT_SIZE 2
 #define SCALE 10
+#define OFFSET 0
+#define DELAY 20
 
 // gcc -Wall -Wextra -g -o randomwalk randomwalk.c `sdl2-config --cflags --libs`
 
@@ -14,8 +16,13 @@ typedef struct {
   int vx, vy;
 } Vel;
 
+typedef struct {
+  int x, y;
+  Uint32 color;
+} Agent;
+
 Vel get_rand_v() {
-  int choice = rand() / (RAND_MAX/4);
+  int choice = rand() % 4;
   switch(choice)
   {
     case 0: //up
@@ -29,6 +36,28 @@ Vel get_rand_v() {
   }
   fprintf(stderr, "Impossible random value %d encountered\n", choice);
   exit(-1);
+}
+
+void create_agents(Agent *pagents, int num_agents)
+{
+  for(int i = 0; i < num_agents; i++) 
+  {
+    Uint32 color = rand();
+    pagents[i] = (Agent){WIDTH/2 + OFFSET*i, HEIGHT/2 + OFFSET*i, color};
+  }
+}
+
+
+void move_agent(SDL_Surface *psurface, Agent *pagent) 
+{
+  Vel v = get_rand_v(); 
+  for (int i = 0; i < SCALE; i++)
+  {
+    pagent->x += v.vx;
+    pagent->y += v.vy;
+    SDL_Rect rect = (SDL_Rect) {pagent->x, pagent->y, AGENT_SIZE, AGENT_SIZE};
+    SDL_FillRect(psurface, &rect, pagent->color);
+  } 
 }
 
 int main(int argc, const char *argv[]) {
@@ -52,9 +81,12 @@ int main(int argc, const char *argv[]) {
   SDL_Window *pwindow = SDL_CreateWindow("Random Walk", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, WIDTH, HEIGHT, 0);
   SDL_Surface *psurface = SDL_GetWindowSurface(pwindow);
   
-  SDL_Rect rect = (SDL_Rect) { WIDTH/2, HEIGHT/2, 2, 2 };
   
-
+  Agent *pagents = calloc(num_agents, sizeof(Agent));
+  
+  create_agents(pagents, num_agents);
+  
+  
   int app_running = 1;
   while(app_running)
   {
@@ -67,11 +99,13 @@ int main(int argc, const char *argv[]) {
       }
     }
 
-    Vel v = get_rand_v();
-    rect.x += v.vx * SCALE;
-    rect.y += v.vy * SCALE;
-    SDL_FillRect(psurface, &rect, 0xFFFFFF);
+    for(int i = 0; i < num_agents; i++) {
+      move_agent(psurface, &pagents[i]);
+    }
+    
+    
     SDL_UpdateWindowSurface(pwindow);
-    SDL_Delay(20);
+    SDL_Delay(DELAY);
   }
+  free(pagents);
 }
